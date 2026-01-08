@@ -1,0 +1,1280 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Graph Traversal Quest</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Trebuchet MS', sans-serif;
+      overflow: hidden;
+    }
+    
+    html, body, #app {
+      height: 100%;
+    }
+    
+    .game-container {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      position: relative;
+      overflow-y: auto;
+      width: 100%;
+      height: 100%;
+    }
+    
+    .algorithm-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+      border: 3px solid transparent;
+    }
+    
+    .algorithm-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+    
+    .algorithm-card.selected {
+      border-color: #10b981;
+      transform: scale(1.03);
+      box-shadow: 0 0 25px rgba(16, 185, 129, 0.5);
+    }
+    
+    .puzzle-tile {
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+    }
+    
+    .puzzle-tile:hover {
+      transform: scale(1.05);
+    }
+    
+    .puzzle-tile.completed {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    
+    .vertex {
+      transition: transform 0.2s ease, filter 0.2s ease;
+      cursor: pointer;
+      transform-origin: center;
+    }
+    
+    .vertex:hover circle {
+      filter: brightness(1.2);
+    }
+    
+    .vertex:active {
+      transform: scale(0.95);
+    }
+    
+    .vertex.selected circle {
+      stroke: #fbbf24;
+      stroke-width: 4;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.8));
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    
+    .edge {
+      stroke: #94a3b8;
+      stroke-width: 2;
+      fill: none;
+    }
+    
+    .timer-bar {
+      transition: width 0.1s linear;
+      background: linear-gradient(90deg, #10b981 0%, #fbbf24 50%, #ef4444 100%);
+    }
+    
+    .modal-overlay {
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(251, 191, 36, 0.4);
+    }
+    
+    .btn-secondary {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4);
+    }
+    
+    .score-display {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    
+    .name-input {
+      font-size: 1.5rem;
+      padding: 1.5rem;
+      border: 3px solid #3b82f6;
+      border-radius: 1rem;
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+      background: white;
+      transition: all 0.3s ease;
+    }
+    
+    .name-input:focus {
+      outline: none;
+      border-color: #fbbf24;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
+    }
+    
+    .keyboard-container {
+      background: white;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    
+    .keyboard-key {
+      background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+      border: 2px solid #d1d5db;
+      border-radius: 0.5rem;
+      padding: 1rem;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    
+    .keyboard-key:hover {
+      background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    
+    .keyboard-key:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    .keyboard-key.special {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      border-color: #1e40af;
+    }
+    
+    .keyboard-key.special:hover {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    }
+    
+    .keyboard-key.space {
+      grid-column: span 5;
+    }
+    
+    .keyboard-row {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="game-container"></div>
+  <script>
+    const defaultConfig = {
+      game_title: "<i>Graph Traversal</i>",
+      instruction_text: "Masukkan namamu untuk memulai permainan",
+      primary_color: "#667eea",
+      secondary_color: "#ffffff",
+      text_color: "#1f2937",
+      button_color: "#fbbf24",
+      accent_color: "#10b981",
+      font_family: "Trebuchet MS",
+      font_size: 16
+    };
+
+    let currentConfig = { ...defaultConfig };
+    let gameState = {
+      screen: 'name-input',
+      playerName: '',
+      showKeyboard: false,
+      selectedAlgorithm: null,
+      currentPuzzle: null,
+      score: 0,
+      completedPuzzles: [],
+      timerInterval: null,
+      timeLeft: 15,
+      userAnswer: []
+    };
+
+    const algorithms = {
+      bfs: {
+        name: '<i>Breadth-First Search</i> (BFS)',
+        description: '<i>Breadth First Search</i> (BFS) merupakan algoritma penjelajahan <i>graph</i> yang menelusuri simpul secara bertingkat. Proses dimulai dari simpul awal, dilanjutkan dengan mengunjungi seluruh simpul yang terhubung langsung sebelum berpindah ke tingkat berikutnya. Algoritma ini menggunakan struktur data antrean (<i>queue</i>) untuk mengatur urutan simpul yang akan dikunjungi.'
+      },
+      dfs: {
+        name: '<i>Depth-First Search</i> (DFS)',
+        description: '<i>Depth First Search</i> (DFS) merupakan algoritma penjelajahan <i>graph</i> yang menelusuri simpul sedalam mungkin pada satu jalur sebelum kembali ke simpul sebelumnya. Proses penelusuran dimulai dari simpul awal dengan mengikuti satu cabang hingga mencapai simpul paling ujung, lalu kembali untuk melanjutkan penelusuran pada cabang lainnya. Dalam pelaksanaannya, DFS menggunakan struktur data tumpukan (<i>stack</i>) atau mekanisme rekursi untuk melacak jalur yang telah dilalui. Algoritma ini digunakan untuk mendeteksi adanya siklus, melakukan pencarian jalur, dan menyusun pengurutan topologis.'
+      }
+    };
+
+    const bfsPuzzles = [
+      {
+        id: 1,
+        question: "Sebuah jaringan komputer memiliki 7 perangkat, yaitu A-G. A terhubung ke B dan C. B terhubung ke D dan E. C terhubung ke F dan G. Tentukan urutan perangkat yang akan dikunjungi menggunakan BFS dimulai dari A!",
+        graph: {
+          nodes: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+          edges: [
+            ['A', 'B'], ['A', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'F'], ['C', 'G']
+          ],
+          positions: {
+            'A': [250, 80],
+            'B': [140, 180],
+            'C': [360, 180],
+            'D': [80, 280],
+            'E': [200, 280],
+            'F': [300, 280],
+            'G': [420, 280]
+          }
+        },
+        type: 'sequence',
+        correctAnswer: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+        explanation: "BFS mengunjungi simpul tingkat per tingkat, yaitu tingkat 0: A → tingkat 1: B, C (bersebalahan dengan A) → Tingkat 2: D, E (bersebalahan dengan  B), F, G (bersebalahan dengan  C)"
+      },
+      {
+        id: 2,
+        question: "Dalam sistem direktori, <i>Root</i> terhubung ke <i>Docs</i> dan <i>Down</i>. <i>Docs</i> terhubung ke <i>Work</i> dan Data. <i>Down</i> terhubung ke <i>Apps</i>. <i>Work</i> terhubung ke <i>File</i>1. Gunakan BFS untuk menemukan jalur terpendek dari <i>Root</i> ke <i>File</i>1!",
+        graph: {
+          nodes: ['<i>Root</i>', 'Docs</i>', 'Down</i>', 'Work</i>', 'Data</i>', 'Apps</i>', 'File1</i>'],
+          edges: [
+            ['<i>Root</i>', '<i>Docs</i>'], ['<i>Root</i>', '<i>Down</i>'], 
+            ['<i>Docs</i>', '<i>Work</i>'], ['<i>Docs</i>', '<i>Data</i>'],
+            ['<i>Down</i>', '<i>Apps</i>'], ['<i>Work</i>', '<i>File1</i>']
+          ],
+          positions: {
+            '<i>Root</i>': [250, 70],
+            '<i>Docs</i>': [150, 160],
+            '<i>Down</i>': [350, 160],
+            '<i>Work</i>': [100, 250],
+            '<i>Data</i>': [200, 250],
+            '<i>Apps</i>': [350, 250],
+            '<i>File1</i>': [100, 340]
+          }
+        },
+        type: 'path',
+        correctAnswer: ['Root</i>', 'Docs</i>', 'Work</i>', 'File1</i>'],
+        explanation: "Berikut jalur terpendek menggunakan BFS: Root</i> → Docs</i> → Work</i> → File1</i> (3 sisi/langkah)"
+      },
+      {
+        id: 3,
+        question: "Sebuah permainan labirin memiliki 8 ruangan, yaitu 1-8. Ruang 1 terhubung ke 2, 3, dan 4. Ruang 2 terhubung ke 5. Ruang 3 terhubung ke 6. Ruang 4 terhubung ke 7. Ruang 5 terhubung ke 8. Jika pemain mulai dari ruang 1, susun urutan penjelajahan BFS hingga menemukan harta karun di ruang 8!",
+        graph: {
+          nodes: ['1', '2', '3', '4', '5', '6', '7', '8'],
+          edges: [
+            ['1', '2'], ['1', '3'], ['1', '4'], 
+            ['2', '5'], ['3', '6'], ['4', '7'], ['5', '8']
+          ],
+          positions: {
+            '1': [250, 70],
+            '2': [130, 160],
+            '3': [250, 160],
+            '4': [370, 160],
+            '5': [130, 250],
+            '6': [250, 250],
+            '7': [370, 250],
+            '8': [130, 340]
+          }
+        },
+        type: 'sequence',
+        correctAnswer: ['1', '2', '3', '4', '5', '6', '7', '8'],
+        explanation: "Berikut hasilnya: tingkat 0: 1 → tingkat 1: 2, 3, 4 → tingkat 2: 5, 6, 7 → tingkat 3: 8 (harta karun ditemukan!)"
+      },
+      {
+        id: 4,
+        question: "Dalam media sosial, pengguna A berteman dengan B, C, D. Pengguna B berteman dengan E dan F. Pengguna C berteman dengan G. Pengguna D berteman dengan H dan I. Tentukan urutan rekomendasi teman menggunakan BFS dimulai dari Pengguna A!",
+        graph: {
+          nodes: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
+          edges: [
+            ['A', 'B'], ['A', 'C'], ['A', 'D'],
+            ['B', 'E'], ['B', 'F'], ['C', 'G'],
+            ['D', 'H'], ['D', 'I']
+          ],
+          positions: {
+            'A': [250, 70],
+            'B': [130, 160],
+            'C': [250, 160],
+            'D': [370, 160],
+            'E': [80, 250],
+            'F': [180, 250],
+            'G': [250, 250],
+            'H': [320, 250],
+            'I': [420, 250]
+          }
+        },
+        type: 'sequence',
+        correctAnswer: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
+        explanation: "BFS untuk rekomendasi, yaitu teman langsung (B,C,D) → teman dari teman (E,F,G,H,I)"
+      },
+      {
+        id: 5,
+        question: "Sistem transportasi kota memiliki 9 halte, yaitu S1-S9. S1 pusat terhubung ke S2, S3, S4. S2 ke S5, S6. S3 ke S7. S4 ke S8. S6 ke S9. Penumpang dari S1 ingin ke S9 dengan rute tercepat. Tentukan jalur terpendek menggunakan BFS!",
+        graph: {
+          nodes: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'],
+          edges: [
+            ['S1', 'S2'], ['S1', 'S3'], ['S1', 'S4'],
+            ['S2', 'S5'], ['S2', 'S6'], ['S3', 'S7'],
+            ['S4', 'S8'], ['S6', 'S9']
+          ],
+          positions: {
+            'S1': [250, 60],
+            'S2': [130, 150],
+            'S3': [250, 150],
+            'S4': [370, 150],
+            'S5': [80, 240],
+            'S6': [180, 240],
+            'S7': [250, 240],
+            'S8': [370, 240],
+            'S9': [180, 330]
+          }
+        },
+        type: 'path',
+        correctAnswer: ['S1', 'S2', 'S6', 'S9'],
+        explanation: "Rute terpendek menggunakan BFS, yaitu S1 → S2 → S6 → S9 (3 halte transit, jalur terpendek)"
+      }
+    ];
+
+    const dfsPuzzles = [
+      {
+        id: 1,
+        question: "Sebuah pohon keluarga memiliki struktur sebagai berikut. Kakek → Ayah/Ibu. Ayah → Andi/Budi. Ibu → Citra/Desi. Andi → Eko/Fani. Citra → Gita/Hani. Gunakan DFS untuk menelusuri semua anggota keluarga dimulai dari Kakek!",
+        graph: {
+          nodes: ['Kakek', 'Ayah', 'Ibu', 'Andi', 'Budi', 'Citra', 'Desi', 'Eko', 'Fani', 'Gita', 'Hani'],
+          edges: [
+            ['Kakek', 'Ayah'], ['Kakek', 'Ibu'],
+            ['Ayah', 'Andi'], ['Ayah', 'Budi'],
+            ['Ibu', 'Citra'], ['Ibu', 'Desi'],
+            ['Andi', 'Eko'], ['Andi', 'Fani'],
+            ['Citra', 'Gita'], ['Citra', 'Hani']
+          ],
+          positions: {
+            'Kakek': [250, 50],
+            'Ayah': [150, 130],
+            'Ibu': [350, 130],
+            'Andi': [100, 210],
+            'Budi': [200, 210],
+            'Citra': [300, 210],
+            'Desi': [400, 210],
+            'Eko': [70, 290],
+            'Fani': [130, 290],
+            'Gita': [270, 290],
+            'Hani': [330, 290]
+          }
+        },
+        type: 'sequence',
+        correctAnswer: ['Kakek', 'Ayah', 'Andi', 'Eko', 'Fani', 'Budi', 'Ibu', 'Citra', 'Gita', 'Hani', 'Desi'],
+        explanation: "DFS menelusuri sedalam mungkin pada pohon keluarga, yaitu Kakek → Ayah → Andi → Eko (ujung) kembali Fani (ujung) → kembali → Budi (ujung) → kembali → Ibu → Citra → Gita (ujung) → Hani (ujung) → kembali → Desi (ujung)"
+      },
+      {
+        id: 2,
+        question: "Daftar piket kelas disusun dengan struktur sebagai berikut. Koor → Ani/Budi. Ani → Doni/Eka. Budi → Fifi/Gani. Doni → Hadi/Ira. Fifi → Joko/Kiki. Sistem pencatatan menggunakan DFS untuk mencatat semua nama murid. Tentukan urutan pencatatan!",
+        graph: {
+          nodes: ['Koor', 'Ani', 'Budi', 'Doni', 'Eka', 'Fifi', 'Gani', 'Hadi', 'Ira', 'Joko', 'Kiki'],
+          edges: [
+            ['Koor', 'Ani'], ['Koor', 'Budi'],
+            ['Ani', 'Doni'], ['Ani', 'Eka'],
+            ['Budi', 'Fifi'], ['Budi', 'Gani'],
+            ['Doni', 'Hadi'], ['Doni', 'Ira'],
+            ['Fifi', 'Joko'], ['Fifi', 'Kiki']
+          ],
+          positions: {
+            'Koor': [250, 50],
+            'Ani': [150, 130],
+            'Budi': [350, 130],
+            'Doni': [100, 210],
+            'Eka': [200, 210],
+            'Fifi': [300, 210],
+            'Gani': [400, 210],
+            'Hadi': [70, 290],
+            'Ira': [130, 290],
+            'Joko': [270, 290],
+            'Kiki': [330, 290]
+          }
+        },
+        type: 'sequence',
+        correctAnswer: ['Koor', 'Ani', 'Doni', 'Hadi', 'Ira', 'Eka', 'Budi', 'Fifi', 'Joko', 'Kiki', 'Gani'],
+        explanation: "DFS pencatatan daftar piket, yaitu Koor → Ani → Doni → Hadi (ujung) → Ira (ujung) → kembali → Eka (ujung) → kembali → Budi → Fifi → Joko (ujung) → Kiki (ujung) → kembali → Gani (ujung)"
+      },
+      {
+        id: 3,
+        question: "Taman bermain memiliki beberapa jalur. Pintu → Ayunan/Perosotan. Ayunan → Jaring/Papan. Perosotan → Lurus/Spiral. Jaring → Merah/Biru. Spiral → Tinggi/Pendek. Reya menggunakan DFS untuk menjelajah semua wahana. Mulai dari pintu masuk, tentukan urutan penjelajahan hingga keluar!",
+        graph: {
+          nodes: ['Pintu', 'Ayunan', 'Perosotan', 'Jaring', 'Papan', 'Lurus', 'Spiral', 'Merah', 'Biru', 'Tinggi', 'Keluar'],
+          edges: [
+            ['Pintu', 'Ayunan'], ['Pintu', 'Perosotan'],
+            ['Ayunan', 'Jaring'], ['Ayunan', 'Papan'],
+            ['Perosotan', 'Lurus'], ['Perosotan', 'Spiral'],
+            ['Jaring', 'Merah'], ['Jaring', 'Biru'],
+            ['Spiral', 'Tinggi'], ['Spiral', 'Keluar']
+          ],
+          positions: {
+            'Pintu': [250, 50],
+            'Ayunan': [150, 130],
+            'Perosotan': [350, 130],
+            'Jaring': [100, 210],
+            'Papan': [200, 210],
+            'Lurus': [300, 210],
+            'Spiral': [400, 210],
+            'Merah': [70, 290],
+            'Biru': [130, 290],
+            'Tinggi': [370, 290],
+            'Keluar': [430, 290]
+          }
+        },
+        type: 'path',
+        correctAnswer: ['Pintu', 'Perosotan', 'Spiral', 'Keluar'],
+        explanation: "Berikut wahana yang dapat dijelajahi oleh Reya. Pintu → Perosotan (pilih cabang kanan) → Spiral → Keluar (penelusuran langsung ke tujuan)"
+      },
+      {
+        id: 4,
+        question: "Struktur menu makanan. Menu → Nasi/Mie. Nasi → Soto/Opor. Mie → Udon/Roti. Soto → Sop/Pie. Udon → Sup/Stik. Sistem pengindeksan menggunakan DFS untuk menyusun katalog. Tentukan urutan pengindeksan!",
+        graph: {
+          nodes: ['Menu', 'Nasi', 'Mie', 'Soto', 'Opor', 'Udon', 'Roti', 'Sop', 'Pie', 'Sup', 'Stik'],
+          edges: [
+            ['Menu', 'Nasi'], ['Menu', 'Mie'],
+            ['Nasi', 'Soto'], ['Nasi', 'Opor'],
+            ['Mie', 'Udon'], ['Mie', 'Roti'],
+            ['Soto', 'Sop'], ['Soto', 'Pie'],
+            ['Udon', 'Sup'], ['Udon', 'Stik']
+          ],
+          positions: {
+            'Menu': [250, 50],
+            'Nasi': [150, 130],
+            'Mie': [350, 130],
+            'Soto': [100, 210],
+            'Opor': [200, 210],
+            'Udon': [300, 210],
+            'Roti': [400, 210],
+            'Sop': [70, 290],
+            'Pie': [130, 290],
+            'Sup': [270, 290],
+            'Stik': [330, 290]
+          }
+        },
+        type: 'sequence',
+        correctAnswer: ['Menu', 'Nasi', 'Soto', 'Sop', 'Pie', 'Opor', 'Mie', 'Udon', 'Sup', 'Stik', 'Roti'],
+        explanation: "Berikut hasilnya. Menu → Nasi → Soto → Sop (ujung) → Pie (ujung) → kembali → Opor (ujung) → kembali → Mie → Udon → Sup (ujung) → Stik (ujung) → kembali → Roti (ujung)"
+      },
+      {
+        id: 5,
+        question: "Beriku beberapa peta jalur wisata. Pusat → Solo/Bogor/Depok. Solo → Bali/Medan/Aceh. Bogor → Kediri/Blora/Maros. Bali → Pare/Dumai. Kediri → Subang/Jember. Sistem navigasi menggunakan DFS untuk pemetaan rute. Tentukan urutan pemetaan!",
+        graph: {
+          nodes: ['Pusat', 'Solo', 'Bogor', 'Depok', 'Bali', 'Medan', 'Aceh', 'Kediri', 'Blora', 'Maros', 'Pare', 'Dumai', 'Subang', 'Jember'],
+          edges: [
+            ['Pusat', 'Solo'], ['Pusat', 'Bogor'], ['Pusat', 'Depok'],
+            ['Solo', 'Bali'], ['Solo', 'Medan'], ['Solo', 'Aceh'],
+            ['Bogor', 'Kediri'], ['Bogor', 'Blora'], ['Bogor', 'Maros'],
+            ['Bali', 'Pare'], ['Bali', 'Dumai'],
+            ['Kediri', 'Subang'], ['Kediri', 'Jember']
+          ],
+          positions: {
+            'Pusat': [250, 40],
+            'Solo': [100, 120],
+            'Bogor': [250, 120],
+            'Depok': [400, 120],
+            'Bali': [30, 200],
+            'Medan': [100, 200],
+            'Aceh': [170, 200],
+            'Kediri': [250, 200],
+            'Blora': [330, 200],
+            'Maros': [410, 200],
+            'Pare': [20, 280],
+            'Dumai': [90, 280],
+            'Subang': [230, 280],
+            'Jember': [310, 280]
+          }
+        },
+        type: 'sequence',
+        correctAnswer: ['Pusat', 'Solo', 'Bali', 'Pare', 'Dumai', 'Medan', 'Aceh', 'Bogor', 'Kediri', 'Subang', 'Jember', 'Blora', 'Maros', 'Depok'],
+        explanation: "Berikut hasil pemetaan rute wisata. Pusat → Solo → Bali → Pare (ujung) → Dumai (ujung) → kembali → Medan (ujung) → Aceh (ujung) → kembali → Bogor → Kediri → Subang (ujung) → Jember (ujung) → kembali → Blora (ujung) → Maros (ujung) → kembali → Depok (ujung)"
+      }
+    ];
+
+    // Data SDK Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        // Display game history if needed
+      }
+    };
+
+    // Initialize SDKs
+    async function initializeApp() {
+      if (window.dataSdk) {
+        const initResult = await window.dataSdk.init(dataHandler);
+        if (!initResult.isOk) {
+          console.error("Failed to initialize data SDK");
+        }
+      }
+
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            currentConfig = { ...config };
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'Trebuchet MS, sans-serif';
+
+            document.body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+            document.body.style.fontSize = `${baseSize}px`;
+
+            const appElement = document.getElementById('app');
+            if (appElement) {
+              appElement.style.background = `linear-gradient(135deg, ${config.primary_color || defaultConfig.primary_color} 0%, ${config.accent_color || defaultConfig.accent_color} 100%)`;
+            }
+
+            const titleElements = document.querySelectorAll('.game-title');
+            titleElements.forEach(el => {
+              el.textContent = config.game_title || defaultConfig.game_title;
+              el.style.fontSize = `${baseSize * 2}px`;
+              el.style.color = config.secondary_color || defaultConfig.secondary_color;
+            });
+
+            const instructionElements = document.querySelectorAll('.instruction-text');
+            instructionElements.forEach(el => {
+              el.textContent = config.instruction_text || defaultConfig.instruction_text;
+              el.style.fontSize = `${baseSize * 1.1}px`;
+              el.style.color = config.secondary_color || defaultConfig.secondary_color;
+            });
+
+            const buttons = document.querySelectorAll('.btn-primary');
+            buttons.forEach(btn => {
+              btn.style.background = `linear-gradient(135deg, ${config.button_color || defaultConfig.button_color} 0%, #f59e0b 100%)`;
+            });
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.primary_color || defaultConfig.primary_color,
+                set: (value) => {
+                  config.primary_color = value;
+                  if (window.elementSdk) window.elementSdk.setConfig({ primary_color: value });
+                }
+              },
+              {
+                get: () => config.secondary_color || defaultConfig.secondary_color,
+                set: (value) => {
+                  config.secondary_color = value;
+                  if (window.elementSdk) window.elementSdk.setConfig({ secondary_color: value });
+                }
+              },
+              {
+                get: () => config.button_color || defaultConfig.button_color,
+                set: (value) => {
+                  config.button_color = value;
+                  if (window.elementSdk) window.elementSdk.setConfig({ button_color: value });
+                }
+              },
+              {
+                get: () => config.accent_color || defaultConfig.accent_color,
+                set: (value) => {
+                  config.accent_color = value;
+                  if (window.elementSdk) window.elementSdk.setConfig({ accent_color: value });
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  config.text_color = value;
+                  if (window.elementSdk) window.elementSdk.setConfig({ text_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (value) => {
+                config.font_family = value;
+                if (window.elementSdk) window.elementSdk.setConfig({ font_family: value });
+              }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (value) => {
+                config.font_size = value;
+                if (window.elementSdk) window.elementSdk.setConfig({ font_size: value });
+              }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ['game_title', config.game_title || defaultConfig.game_title],
+            ['instruction_text', config.instruction_text || defaultConfig.instruction_text]
+          ])
+        });
+      }
+
+      render();
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      
+      switch(gameState.screen) {
+        case 'name-input':
+          app.innerHTML = renderNameInput();
+          break;
+        case 'algorithm-select':
+          app.innerHTML = renderAlgorithmSelect();
+          break;
+        case 'algorithm-info':
+          app.innerHTML = renderAlgorithmInfo();
+          break;
+        case 'puzzle-board':
+          app.innerHTML = renderPuzzleBoard();
+          break;
+        case 'puzzle-play':
+          app.innerHTML = renderPuzzlePlay();
+          startTimer();
+          break;
+        case 'game-over':
+          app.innerHTML = renderGameOver();
+          break;
+      }
+    }
+
+    function renderNameInput() {
+      return `
+        <div class="flex flex-col items-center justify-center min-h-full p-8">
+          <div class="text-center mb-8">
+            <h1 class="game-title text-6xl font-bold text-white mb-4">${currentConfig.game_title || defaultConfig.game_title}</h1>
+            <p class="instruction-text text-2xl text-white mb-8">${currentConfig.instruction_text || defaultConfig.instruction_text}</p>
+          </div>
+          
+          <div class="mb-6">
+            <input 
+              type="text" 
+              id="nameInput" 
+              class="name-input" 
+              placeholder="Tik Namamu"
+              value="${gameState.playerName}"
+              readonly
+              onclick="showKeyboard()"
+            />
+          </div>
+          
+          ${gameState.showKeyboard ? renderVirtualKeyboard() : ''}
+          
+          ${gameState.playerName.trim().length > 0 ? `
+            <button class="btn-primary px-12 py-4 rounded-full text-white text-2xl font-bold mt-6"
+                    onclick="proceedToAlgorithmSelect()">
+              Lanjut ke Pemilihan Algoritma
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderVirtualKeyboard() {
+      const rows = [
+        ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+        ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+        ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+      ];
+      
+      return `
+        <div class="keyboard-container mt-8">
+          ${rows.map(row => `
+            <div class="keyboard-row">
+              ${row.map(key => `
+                <button class="keyboard-key" onclick="addToName('${key}')">${key}</button>
+              `).join('')}
+            </div>
+          `).join('')}
+          
+          <div class="keyboard-row mt-2">
+            <button class="keyboard-key special" onclick="addToName(' ')" style="grid-column: span 5;">SPASI</button>
+            <button class="keyboard-key special" onclick="backspaceName()" style="grid-column: span 5;">HAPUS</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function showKeyboard() {
+      gameState.showKeyboard = true;
+      render();
+    }
+
+    function addToName(char) {
+      if (gameState.playerName.length < 20) {
+        gameState.playerName += char;
+        updateNameInput();
+      }
+    }
+
+    function backspaceName() {
+      gameState.playerName = gameState.playerName.slice(0, -1);
+      updateNameInput();
+    }
+
+    function updateNameInput() {
+      const input = document.getElementById('nameInput');
+      if (input) {
+        input.value = gameState.playerName;
+      }
+      
+      // Re-render to show/hide the button
+      render();
+    }
+
+    function renderAlgorithmSelect() {
+      return `
+        <div class="flex flex-col items-center justify-center min-h-full p-8">
+          <h1 class="text-5xl font-bold text-white mb-4">Pilih Algoritma <i>Graph</i>></h1>
+          <p class="text-xl text-white mb-12">Halo, ${gameState.playerName}! 👋</p>
+          
+          <div class="grid grid-cols-2 gap-8 max-w-4xl w-full">
+            ${Object.entries(algorithms).map(([key, algo]) => `
+              <div class="algorithm-card bg-white rounded-2xl p-8 ${gameState.selectedAlgorithm === key ? 'selected' : ''}"
+                   onclick="selectAlgorithm('${key}')">
+                <h3 class="text-2xl font-bold mb-4" style="color: ${currentConfig.text_color || defaultConfig.text_color}">${algo.name}</h3>
+                <p class="text-gray-600 text-lg">${algo.description.substring(0, 100)}...</p>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="flex gap-4 mt-12">
+            <button class="btn-secondary px-10 py-3 rounded-full text-white text-xl font-bold"
+                    onclick="backToNameInput()">
+              Kembali
+            </button>
+            <button class="btn-primary px-12 py-4 rounded-full text-white text-2xl font-bold ${!gameState.selectedAlgorithm ? 'opacity-50 cursor-not-allowed' : ''}"
+                    onclick="proceedToAlgorithmInfo()"
+                    ${!gameState.selectedAlgorithm ? 'disabled' : ''}>
+              Lihat Penjelasan
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAlgorithmInfo() {
+      const algo = algorithms[gameState.selectedAlgorithm];
+      return `
+        <div class="flex flex-col items-center justify-center min-h-full p-8">
+          <div class="bg-white rounded-3xl p-12 max-w-4xl shadow-2xl">
+            <h2 class="text-4xl font-bold mb-6" style="color: ${currentConfig.text_color || defaultConfig.text_color}">${algo.name}</h2>
+            <p class="text-xl text-gray-700 mb-8 leading-relaxed">${algo.description}</p>
+            
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-lg mb-8">
+              <h3 class="text-2xl font-bold mb-3 text-blue-800">Karakteristik Utama:</h3>
+              <ul class="text-lg text-gray-700 space-y-2">
+                ${gameState.selectedAlgorithm === 'bfs' ? `
+                  <li>✓ Menggunakan struktur data <strong>Antrean (<i>Queue</i<)</strong> dengan prinsip FIFO</li>
+                  <li>✓ Menjelajahi <strong>tingkat per tingkat</strong></li>
+                  <li>✓ Menemukan <strong>jalur terpendek</strong> pada <i>graph</i>> tidak berbobot</li>
+                  <li>✓ Kompleksitas waktu: <strong>O(V + E)</strong></li>
+                ` : `
+                  <li>✓ Menggunakan struktur data <strong>Tumpukan (<i>Stack</i>)</strong> atau rekursi</li>
+                  <li>✓ Menjelajahi <strong>sedalam mungkin</strong> sebelum kembali</li>
+                  <li>✓ Dapat digunakan untuk <strong>mendeteksi siklus</strong> dan pencarian jalur</li>
+                  <li>✓ Kompleksitas waktu: <strong>O(V + E)</strong></li>
+                `}
+              </ul>
+            </div>
+            
+            <button class="btn-primary px-12 py-4 rounded-full text-white text-2xl font-bold w-full"
+                    onclick="proceedToPuzzleBoard()">
+              Mulai Bermain! 🎮
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPuzzleBoard() {
+      const puzzles = gameState.selectedAlgorithm === 'bfs' ? bfsPuzzles : dfsPuzzles;
+      const nextPuzzleIndex = gameState.completedPuzzles.length;
+      
+      return `
+        <div class="flex flex-col min-h-full p-8">
+          <div class="flex justify-between items-center mb-8">
+            <div class="flex items-center gap-4">
+              <span class="text-5xl">🎮</span>
+              <div>
+                <h2 class="text-3xl font-bold text-white">${algorithms[gameState.selectedAlgorithm].name}</h2>
+                <p class="text-xl text-white">Halo, ${gameState.playerName}! Selesaikan teka-teki secara berurutan!</p>
+              </div>
+            </div>
+            <div class="score-display px-8 py-4 rounded-full">
+              <span class="text-3xl font-bold text-white">Skor: ${gameState.score}</span>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-5 gap-6 max-w-6xl mx-auto">
+            ${puzzles.map((puzzle, index) => {
+              const isCompleted = gameState.completedPuzzles.includes(puzzle.id);
+              const isNext = index === nextPuzzleIndex;
+              const isLocked = index > nextPuzzleIndex;
+              
+              return `
+                <div class="puzzle-tile bg-white rounded-2xl p-8 text-center ${isCompleted ? 'completed' : ''} ${isLocked ? 'opacity-50' : ''}"
+                     onclick="${isLocked ? '' : `startPuzzle(${puzzle.id})`}"
+                     style="${isLocked ? 'cursor: not-allowed;' : ''}">
+                  <div class="text-6xl mb-4">${isCompleted ? '✅' : isLocked ? '🔒' : isNext ? '▶️' : '🧩'}</div>
+                  <h3 class="text-2xl font-bold" style="color: ${currentConfig.text_color || defaultConfig.text_color}">Teka-teki ${index + 1}</h3>
+                  ${isCompleted ? '<p class="text-green-600 text-lg mt-2">Selesai!</p>' : ''}
+                  ${isLocked ? '<p class="text-gray-500 text-lg mt-2">Terkunci</p>' : ''}
+                  ${isNext && !isCompleted ? '<p class="text-blue-600 text-lg mt-2">Lanjut!</p>' : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          
+          <button class="btn-secondary px-10 py-3 rounded-full text-white text-xl font-bold mt-12 mx-auto"
+                  onclick="finishGame()">
+            Selesai Bermain
+          </button>
+        </div>
+      `;
+    }
+
+    function renderPuzzlePlay() {
+      const puzzles = gameState.selectedAlgorithm === 'bfs' ? bfsPuzzles : dfsPuzzles;
+      const puzzle = puzzles.find(p => p.id === gameState.currentPuzzle);
+      
+      return `
+        <div class="flex flex-col min-h-full p-6">
+          <div class="flex justify-between items-center mb-6">
+            <div class="flex items-center gap-4">
+              <span class="text-4xl">🎮</span>
+              <h3 class="text-2xl font-bold text-white">Teka-teki ${puzzle.id}</h3>
+            </div>
+            <div class="score-display px-6 py-3 rounded-full">
+              <span class="text-2xl font-bold text-white">Skor: ${gameState.score}</span>
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-2xl p-6 mb-6">
+            <div class="flex justify-between items-center mb-4">
+              <h4 class="text-xl font-bold" style="color: ${currentConfig.text_color || defaultConfig.text_color}">Soal:</h4>
+              <div class="flex items-center gap-2">
+                <span class="text-lg font-bold" style="color: ${currentConfig.text_color || defaultConfig.text_color}">⏱️ Waktu:</span>
+                <div class="w-32 h-6 bg-gray-200 rounded-full overflow-hidden">
+                  <div id="timer-bar" class="timer-bar h-full" style="width: ${(gameState.timeLeft / 15) * 100}%"></div>
+                </div>
+                <span id="timer-text" class="text-lg font-bold" style="color: ${currentConfig.text_color || defaultConfig.text_color}">${gameState.timeLeft}d</span>
+              </div>
+            </div>
+            <p class="text-lg text-gray-700 mb-4">${puzzle.question}</p>
+          </div>
+          
+          <div class="flex-1 flex gap-6">
+            <div class="flex-1 bg-white rounded-2xl p-6">
+              <h4 class="text-xl font-bold mb-4" style="color: ${currentConfig.text_color || defaultConfig.text_color}">Graf:</h4>
+              ${renderGraph(puzzle.graph)}
+            </div>
+            
+            <div class="w-96 bg-white rounded-2xl p-6">
+              <h4 class="text-xl font-bold mb-4" style="color: ${currentConfig.text_color || defaultConfig.text_color}">
+                ${puzzle.type === 'sequence' ? 'Urutan Kunjungan:' : 'Jalur yang Dipilih:'}
+              </h4>
+              <div id="answer-display" class="space-y-2 mb-6">
+                ${gameState.userAnswer.map((node, index) => `
+                  <div class="flex items-center justify-between bg-blue-50 px-4 py-3 rounded-lg">
+                    <span class="font-bold text-lg">${index + 1}. ${node}</span>
+                    <button onclick="removeFromAnswer(${index})" class="text-red-500 hover:text-red-700 text-xl">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+              
+              <button class="btn-primary px-8 py-3 rounded-full text-white text-lg font-bold w-full"
+                      onclick="submitAnswer()">
+                Kirim Jawaban
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGraph(graph) {
+      const svgWidth = 500;
+      const svgHeight = 400;
+      
+      let edgesHTML = '';
+      graph.edges.forEach(([from, to]) => {
+        const fromPos = graph.positions[from];
+        const toPos = graph.positions[to];
+        edgesHTML += `<line class="edge" x1="${fromPos[0]}" y1="${fromPos[1]}" x2="${toPos[0]}" y2="${toPos[1]}" />`;
+      });
+      
+      let nodesHTML = '';
+      const radius = 35; // Ukuran lingkaran yang sama untuk semua simpul
+      
+      graph.nodes.forEach(node => {
+        const pos = graph.positions[node];
+        const isSelected = gameState.userAnswer.includes(node);
+        
+        // Sesuaikan ukuran font berdasarkan panjang teks
+        const textLength = node.length;
+        let fontSize = 16;
+        if (textLength > 7) fontSize = 11;
+        else if (textLength > 5) fontSize = 13;
+        else if (textLength > 3) fontSize = 15;
+        
+        nodesHTML += `
+          <g class="vertex ${isSelected ? 'selected' : ''}" data-node="${node}" onclick="selectNode('${node}')" style="cursor: pointer; pointer-events: all;">
+            <circle cx="${pos[0]}" cy="${pos[1]}" r="${radius}" fill="#3b82f6" stroke="#1e40af" stroke-width="2" style="pointer-events: all;" />
+            <text x="${pos[0]}" y="${pos[1]}" text-anchor="middle" dominant-baseline="middle" 
+                  fill="white" font-size="${fontSize}" font-weight="bold" style="pointer-events: none; user-select: none;">${node}</text>
+          </g>
+        `;
+      });
+      
+      return `
+        <svg width="${svgWidth}" height="${svgHeight}" style="display: block; margin: 0 auto; user-select: none;">
+          ${edgesHTML}
+          ${nodesHTML}
+        </svg>
+      `;
+    }
+
+    function renderGameOver() {
+      const puzzles = gameState.selectedAlgorithm === 'bfs' ? bfsPuzzles : dfsPuzzles;
+      const totalPuzzles = puzzles.length;
+      const solvedPuzzles = gameState.completedPuzzles.length;
+      const percentage = Math.round((solvedPuzzles / totalPuzzles) * 100);
+      
+      return `
+        <div class="flex flex-col items-center justify-center min-h-full p-8">
+          <div class="bg-white rounded-3xl p-12 max-w-3xl shadow-2xl text-center">
+            <div class="text-8xl mb-6">🎮</div>
+            <h1 class="text-5xl font-bold mb-6" style="color: ${currentConfig.text_color || defaultConfig.text_color}">Permainan Selesai!</h1>
+            <p class="text-2xl text-gray-600 mb-8">Selamat, ${gameState.playerName}! 🎉</p>
+            
+            <div class="bg-gradient-to-r from-yellow-400 to-orange-500 rounded-2xl p-8 mb-8">
+              <p class="text-white text-3xl font-bold mb-2">Skor Akhir</p>
+              <p class="text-white text-7xl font-bold">${gameState.score}</p>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-6 mb-8">
+              <div class="bg-blue-50 rounded-xl p-4">
+                <p class="text-gray-600 text-lg">Algoritma</p>
+                <p class="font-bold text-xl" style="color: ${currentConfig.text_color || defaultConfig.text_color}">${gameState.selectedAlgorithm.toUpperCase()}</p>
+              </div>
+              <div class="bg-green-50 rounded-xl p-4">
+                <p class="text-gray-600 text-lg">Teka-teki Selesai</p>
+                <p class="font-bold text-xl text-green-600">${solvedPuzzles} / ${totalPuzzles}</p>
+              </div>
+              <div class="bg-purple-50 rounded-xl p-4">
+                <p class="text-gray-600 text-lg">Persentase</p>
+                <p class="font-bold text-xl text-purple-600">${percentage}%</p>
+              </div>
+            </div>
+            
+            <button class="btn-primary px-12 py-4 rounded-full text-white text-2xl font-bold w-full"
+                    onclick="restartGame()">
+              Main Lagi! 🎮
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectAlgorithm(algorithmKey) {
+      gameState.selectedAlgorithm = algorithmKey;
+      render();
+    }
+
+    function proceedToAlgorithmSelect() {
+      if (!gameState.playerName.trim()) return;
+      gameState.screen = 'algorithm-select';
+      render();
+    }
+
+    function backToNameInput() {
+      gameState.screen = 'name-input';
+      gameState.selectedAlgorithm = null;
+      render();
+    }
+
+    function proceedToAlgorithmInfo() {
+      if (!gameState.selectedAlgorithm) return;
+      gameState.screen = 'algorithm-info';
+      render();
+    }
+
+    function proceedToPuzzleBoard() {
+      gameState.screen = 'puzzle-board';
+      render();
+    }
+
+    function startPuzzle(puzzleId) {
+      if (gameState.completedPuzzles.includes(puzzleId)) return;
+      
+      gameState.currentPuzzle = puzzleId;
+      gameState.userAnswer = [];
+      gameState.timeLeft = 15;
+      gameState.screen = 'puzzle-play';
+      render();
+    }
+
+    function startTimer() {
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      
+      gameState.timerInterval = setInterval(() => {
+        gameState.timeLeft--;
+        
+        const timerBar = document.getElementById('timer-bar');
+        const timerText = document.getElementById('timer-text');
+        
+        if (timerBar) {
+          timerBar.style.width = `${(gameState.timeLeft / 15) * 100}%`;
+        }
+        if (timerText) {
+          timerText.textContent = `${gameState.timeLeft}d`;
+        }
+        
+        if (gameState.timeLeft <= 0) {
+          clearInterval(gameState.timerInterval);
+          showTimeoutMessage();
+        }
+      }, 1000);
+    }
+
+    function selectNode(nodeName) {
+      if (!gameState.userAnswer.includes(nodeName)) {
+        gameState.userAnswer.push(nodeName);
+        updateAnswerDisplay();
+        updateGraphSelection();
+      }
+    }
+
+    function removeFromAnswer(index) {
+      gameState.userAnswer.splice(index, 1);
+      updateAnswerDisplay();
+      updateGraphSelection();
+    }
+    
+    function updateAnswerDisplay() {
+      const answerDisplay = document.getElementById('answer-display');
+      if (!answerDisplay) return;
+      
+      answerDisplay.innerHTML = gameState.userAnswer.map((node, index) => `
+        <div class="flex items-center justify-between bg-blue-50 px-4 py-3 rounded-lg">
+          <span class="font-bold text-lg">${index + 1}. ${node}</span>
+          <button onclick="removeFromAnswer(${index})" class="text-red-500 hover:text-red-700 text-xl">✕</button>
+        </div>
+      `).join('');
+    }
+    
+    function updateGraphSelection() {
+      const vertices = document.querySelectorAll('.vertex');
+      vertices.forEach(vertex => {
+        const nodeName = vertex.getAttribute('data-node');
+        if (gameState.userAnswer.includes(nodeName)) {
+          vertex.classList.add('selected');
+        } else {
+          vertex.classList.remove('selected');
+        }
+      });
+    }
+
+    function submitAnswer() {
+      clearInterval(gameState.timerInterval);
+      
+      const puzzles = gameState.selectedAlgorithm === 'bfs' ? bfsPuzzles : dfsPuzzles;
+      const puzzle = puzzles.find(p => p.id === gameState.currentPuzzle);
+      
+      const isCorrect = JSON.stringify(gameState.userAnswer) === JSON.stringify(puzzle.correctAnswer);
+      
+      if (isCorrect) {
+        gameState.score += 100;
+        gameState.completedPuzzles.push(puzzle.id);
+        showSuccessMessage(puzzle);
+      } else {
+        showErrorMessage(puzzle);
+      }
+    }
+
+    function showSuccessMessage(puzzle) {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay fixed inset-0 flex items-center justify-center z-50 fade-in';
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl p-10 max-w-2xl shadow-2xl text-center">
+          <div class="text-8xl mb-4">🎉</div>
+          <h2 class="text-4xl font-bold text-green-600 mb-4">Jawaban Benar!</h2>
+          <p class="text-2xl mb-6" style="color: ${currentConfig.text_color || defaultConfig.text_color}">+100 Poin</p>
+          <div class="bg-green-50 rounded-xl p-6 mb-6 text-left">
+            <p class="text-lg text-gray-700"><strong>Penjelasan:</strong> ${puzzle.explanation}</p>
+          </div>
+          <button class="btn-primary px-10 py-4 rounded-full text-white text-xl font-bold"
+                  onclick="closeModalAndReturn()">
+            Lanjut ke Teka-teki Berikutnya
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      
+      setTimeout(() => {
+        saveGameResult();
+      }, 100);
+    }
+
+    function showErrorMessage(puzzle) {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay fixed inset-0 flex items-center justify-center z-50 fade-in';
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl p-10 max-w-2xl shadow-2xl text-center">
+          <div class="text-8xl mb-4">❌</div>
+          <h2 class="text-4xl font-bold text-red-600 mb-4">Jawaban Kurang Tepat</h2>
+          <p class="text-xl text-gray-700 mb-6">Coba lagi! Perhatikan urutan penjelajahan dengan teliti.</p>
+          <div class="bg-blue-50 rounded-xl p-6 mb-6 text-left">
+            <p class="text-lg text-gray-700"><strong>Petunjuk:</strong> ${puzzle.explanation}</p>
+          </div>
+          <button class="btn-primary px-10 py-4 rounded-full text-white text-xl font-bold"
+                  onclick="retryPuzzle()">
+            Coba Lagi
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function showTimeoutMessage() {
+      const puzzles = gameState.selectedAlgorithm === 'bfs' ? bfsPuzzles : dfsPuzzles;
+      const puzzle = puzzles.find(p => p.id === gameState.currentPuzzle);
+      
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay fixed inset-0 flex items-center justify-center z-50 fade-in';
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl p-10 max-w-2xl shadow-2xl text-center">
+          <div class="text-8xl mb-4">⏰</div>
+          <h2 class="text-4xl font-bold text-orange-600 mb-4">Waktu Habis!</h2>
+          <p class="text-xl text-gray-700 mb-6">Jangan menyerah! Coba lagi dengan lebih fokus.</p>
+          <div class="bg-blue-50 rounded-xl p-6 mb-6 text-left">
+            <p class="text-lg text-gray-700"><strong>Petunjuk:</strong> ${puzzle.explanation}</p>
+          </div>
+          <button class="btn-primary px-10 py-4 rounded-full text-white text-xl font-bold"
+                  onclick="retryPuzzle()">
+            Coba Lagi
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function retryPuzzle() {
+      const modals = document.querySelectorAll('.modal-overlay');
+      modals.forEach(modal => modal.remove());
+      
+      // Reset jawaban user tapi tetap di puzzle yang sama
+      gameState.userAnswer = [];
+      gameState.timeLeft = 15;
+      render();
+    }
+
+    function closeModalAndReturn() {
+      const modals = document.querySelectorAll('.modal-overlay');
+      modals.forEach(modal => modal.remove());
+      
+      gameState.screen = 'puzzle-board';
+      gameState.currentPuzzle = null;
+      gameState.userAnswer = [];
+      render();
+    }
+
+    async function saveGameResult() {
+      if (!window.dataSdk) return;
+      
+      const result = await window.dataSdk.create({
+        player_name: gameState.playerName,
+        algorithm: gameState.selectedAlgorithm,
+        score: gameState.score,
+        puzzles_solved: gameState.completedPuzzles.length,
+        timestamp: new Date().toISOString()
+      });
+      
+      if (!result.isOk) {
+        console.error("Failed to save game result");
+      }
+    }
+
+    async function finishGame() {
+      await saveGameResult();
+      gameState.screen = 'game-over';
+      render();
+    }
+
+    function restartGame() {
+      gameState = {
+        screen: 'name-input',
+        playerName: '',
+        showKeyboard: false,
+        selectedAlgorithm: null,
+        currentPuzzle: null,
+        score: 0,
+        completedPuzzles: [],
+        timerInterval: null,
+        timeLeft: 15,
+        userAnswer: []
+      };
+      render();
+    }
+
+    window.showKeyboard = showKeyboard;
+    window.addToName = addToName;
+    window.backspaceName = backspaceName;
+    window.selectAlgorithm = selectAlgorithm;
+    window.proceedToAlgorithmSelect = proceedToAlgorithmSelect;
+    window.backToNameInput = backToNameInput;
+    window.proceedToAlgorithmInfo = proceedToAlgorithmInfo;
+    window.proceedToPuzzleBoard = proceedToPuzzleBoard;
+    window.startPuzzle = startPuzzle;
+    window.selectNode = selectNode;
+    window.removeFromAnswer = removeFromAnswer;
+    window.submitAnswer = submitAnswer;
+    window.closeModalAndReturn = closeModalAndReturn;
+    window.retryPuzzle = retryPuzzle;
+    window.finishGame = finishGame;
+    window.restartGame = restartGame;
+
+    initializeApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bacbd1fd52814a6',t:'MTc2Nzg4NjI1NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
